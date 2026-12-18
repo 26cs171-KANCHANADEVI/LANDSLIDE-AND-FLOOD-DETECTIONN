@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Integrated Flood & Landslide Resilience System</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f5f9;--card:#fff;--tx:#13202d;--mu:#5a6b7c;--bd:#d8e0e9;--ac:#0b5cad;--lo:#2e9e5b;--me:#e0a100;--hi:#d93b3b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1620;--card:#172330;--tx:#e8eef5;--mu:#97a8b9;--bd:#29394a;--ac:#5aa2ff}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.45}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
+input,select,button{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);max-width:100%}
+button{background:var(--ac);color:#fff;border:0;cursor:pointer;font-weight:600}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}button.on{background:var(--ac);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
+#login{max-width:420px;margin:8vh auto}
+.sm{font-size:13px;color:var(--mu)}.err{color:var(--hi);font-size:13px}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:3px 0 8px}.bar i{display:block;height:100%;transition:width .5s}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;color:#fff;font-weight:700;font-size:12px}
+.low{background:var(--lo)}.medium{background:var(--me)}.high{background:var(--hi)}
+.big{border-radius:10px;padding:12px;color:#fff;font-weight:700}
+.sc{text-align:center;padding:10px;border:1px solid var(--bd);border-radius:10px}.sc b{font-size:24px;display:block}
+.act{border-left:4px solid var(--ac);padding:6px 10px;margin:6px 0;background:var(--bg);border-radius:0 8px 8px 0;font-size:14px}
+.tag{font-size:11px;font-weight:700;color:var(--ac);text-transform:uppercase}
+svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:10px}
+#log{font-size:13px;max-height:120px;overflow:auto;background:var(--bg);padding:8px;border-radius:8px}
+@keyframes fl{50%{opacity:.5}}.flash{animation:fl .8s infinite}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:left}
+</style></head><body><div class="wrap">
+<div id="login" class="card"><h1>🛡️ Flood & Landslide Resilience</h1>
+<p class="sm">Prepare · Warn · Respond · Recover — sign in to assess your area.</p>
+<div class="row" style="flex-direction:column;align-items:stretch">
+<input id="nm" placeholder="Your name" autocomplete="name"><input id="ph" placeholder="Phone number (10 digits)" inputmode="numeric" maxlength="10" autocomplete="tel">
+<button onclick="login()">Login</button><div id="le" class="err"></div></div></div>
+
+<div id="app" hidden>
+<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h1>🛡️ Integrated Resilience Dashboard</h1><div class="sm" id="who"></div></div><div class="row"><button class="g" id="snd" onclick="toggleSnd()">🔔 Alarm: ON</button><button class="g" onclick="siren(true)">Test sound</button><button class="g" onclick="logout()">Logout</button></div></div>
+<div class="card"><h2>1 · Find your area</h2><div class="row"><button onclick="live()">📍 Live location</button><input id="pin" placeholder="Postal code e.g. 620001" inputmode="numeric" maxlength="6"><button class="g" onclick="byPin()">Check postal code</button></div>
+<div id="le2" class="err"></div><div class="sm">Any 6-digit Indian PIN works (approximate regional data). Detailed demo PINs: <span id="pl"></span></div>
+</div>
+
+<div id="res" hidden>
+<div id="fa" class="big flash" hidden style="background:#d93b3b;margin-bottom:12px">🚨 HIGH RISK ALARM – move to higher, safe ground now! <button onclick="stopAlarm()" style="background:#fff;color:#d93b3b;margin-left:8px">Silence</button></div><div class="row" id="tabs" style="margin-bottom:12px"></div>
+<div id="p0"><div class="grid">
+<div class="card"><h2 id="zn"></h2><div class="sc" style="margin-bottom:10px"><span class="sm">Overall resilience score</span><b id="ov"></b><span class="pill" id="ovl"></span></div>
+<div id="pil"></div></div>
+<div><div class="card"><h2>Hazard exposure</h2><div id="haz"></div><div class="big" id="adv" style="margin-top:8px"></div></div>
+<div class="card"><h2>Landscape profile</h2><div id="facts" class="sm"></div></div></div></div>
+<div class="card" style="margin-top:12px"><h2>Vulnerability assessment</h2><div class="sc" style="margin-bottom:10px"><span class="sm">Vulnerability index (higher = more vulnerable)</span><b id="vi"></b><span class="pill" id="vil"></span></div><div class="grid"><div id="vb"></div><div><div class="sm" id="vt"></div></div></div><p class="sm" style="margin-top:8px">Estimated from regional terrain, drainage, warning and shelter data – not a census survey.</p></div></div>
+
+<div id="p1" hidden><div class="grid"><div class="card"><h2>Live sensors (simulated IoT)</h2><div id="sens"></div><p class="sm">Readings crossing a threshold are only logged; the siren sounds only when the area is at HIGH risk.</p></div>
+<div class="card"><h2>Automatic alert log</h2><div id="log"></div></div></div></div>
+
+<div id="p2" hidden><div class="grid"><div class="card"><h2>Hazard & evacuation map</h2><svg id="map" viewBox="0 0 520 500"></svg>
+<div class="sm">● monitored area · ■ relief camp · ◆ community report · ◎ you</div></div>
+<div><div class="card"><h2>Relief camps (high ground)</h2><table id="shl"></table></div>
+<div class="card"><h2>Community report</h2><div class="row"><select id="rt"><option>Flooded road</option><option>Landslide</option><option>River overflow</option><option>Blocked drain</option></select><input id="rn" placeholder="Note" style="flex:1;min-width:100px"><button onclick="report()">Report</button></div><div id="rl" class="sm" style="margin-top:6px">No reports yet.</div></div></div></div></div>
+
+<div id="p3" hidden><div class="card"><h2>7-day flood & landslide prediction</h2><div id="fs"></div><svg id="fc" viewBox="0 0 560 240"></svg><table id="ft" style="margin-top:10px"></table><div class="sm">Peak time = expected hour of the heaviest rain, when the alert is most likely to trigger.</div><div class="sm">Left bar = flood score, right bar = landslide score. Dashed lines: amber = Medium (45), red = alarm level (70). Blue text = predicted rain (mm). Prediction uses rain forecast plus soil-moisture build-up from earlier days.</div></div></div>
+</div></div>
+
+<script>
+var Z=[["620001","Tiruchirappalli",10.80,78.69,88,2,1.2,22,55,60,18,70,12],
+["600001","Chennai",13.08,80.27,6,1,.8,90,80,40,6,75,6],
+["643101","Coonoor",11.35,76.80,1750,32,3,110,85,45,55,50,15],
+["643001","Ooty",11.41,76.69,2240,28,4,95,80,50,45,55,14],
+["673121","Meppadi, Wayanad",11.55,76.13,900,35,2,140,90,35,60,40,8],
+["688001","Alappuzha",9.49,76.34,1,.5,.3,120,90,30,10,45,5],
+["625001","Madurai",9.92,78.12,101,2,1,30,45,55,12,68,10],
+["641001","Coimbatore",11.00,76.96,411,4,2,45,50,65,20,72,11],
+["624101","Kodaikanal",10.24,77.49,2100,30,5,85,75,45,50,48,13],
+["613001","Thanjavur",10.79,79.14,59,1,.5,60,70,50,8,55,9],
+["642127","Valparai",10.33,76.95,1050,29,2,100,80,40,58,45,12]];
+var S={sc:1,scn:0,i:-1,pos:null,rep:[],tab:0,sens:null,fired:{}};
+var $=function(i){return document.getElementById(i)},C={low:"#2e9e5b",medium:"#e0a100",high:"#d93b3b"};
+function hav(a,b,c,d){var r=Math.PI/180,x=(c-a)*r,y=(d-b)*r*Math.cos((a+c)/2*r);return 6371*Math.sqrt(x*x+y*y)}
+function lv(s){return s<45?"low":s<70?"medium":"high"}
+function inv(s){return s>=70?"low":s>=45?"medium":"high"}
+function risk(z){var r=z[7]*S.sc,soil=Math.min(100,z[8]+(S.sc-1)*8);
+var f=r/100*50+soil/100*20+(z[4]<20?25:z[4]<100?12:0)+(z[6]<1?15:z[6]<2?8:0),l=r/100*40+soil*.25+(z[5]>=25?30:z[5]>=15?15:0);
+return{f:Math.min(100,Math.round(f)),l:Math.min(100,Math.round(l)),r:Math.round(r),s:soil}}
+function pil(z){var k=risk(z),ex=100-Math.max(k.f,k.l),wa=z[11],re=Math.min(100,z[12]*6),inf=Math.round(Math.min(100,z[9]*.6+Math.min(40,z[10]*.8)));
+return{ex:ex,wa:wa,re:re,inf:inf,all:Math.round(.35*ex+.2*wa+.2*re+.25*inf)}}
+var A={ctx:null,on:true,osc:null,t:null};
+function actx(){try{if(!A.ctx)A.ctx=new(window.AudioContext||window.webkitAudioContext)();if(A.ctx.state==="suspended")A.ctx.resume()}catch(e){}return A.ctx}
+function stopTone(){try{if(A.t)clearInterval(A.t);if(A.osc)A.osc.stop()}catch(e){}A.t=null;A.osc=null}
+function siren(test){if(!A.on&&!test)return;var c=actx();if(!c)return;stopTone();var o=c.createOscillator(),g=c.createGain(),k=0;o.type="sawtooth";o.frequency.value=950;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();A.osc=o;A.t=setInterval(function(){o.frequency.setValueAtTime(k%2?600:950,c.currentTime);k++},450);if(test)setTimeout(stopTone,2500)}
+function toggleSnd(){A.on=!A.on;$("snd").textContent="🔔 Alarm: "+(A.on?"ON":"OFF");if(!A.on)stopTone();else actx()}
+function alarm(why){if(S.alarm)return;S.alarm=1;$("fa").hidden=false;log("🚨 HIGH-RISK ALARM: "+why);siren();try{if(navigator.vibrate)navigator.vibrate([400,200,400])}catch(e){}}
+function stopAlarm(){stopTone();$("fa").hidden=true}
+function rearm(){S.alarm=0;S.sensAlarm=0;stopTone();$("fa").hidden=true}
+document.addEventListener("click",function(){actx()});
+function login(){var n=$("nm").value.trim(),p=$("ph").value.trim();
+if(n.length<2){$("le").textContent="Enter your name.";return}
+if(!/^[6-9]\d{9}$/.test(p)){$("le").textContent="Enter a valid 10-digit phone number.";return}
+try{localStorage.setItem("rs_user",JSON.stringify({n:n,p:p}))}catch(e){}start({n:n,p:p})}
+function logout(){try{localStorage.removeItem("rs_user")}catch(e){}location.reload()}
+function start(u){$("login").hidden=true;$("app").hidden=false;$("who").textContent=u.n+" · +91 "+u.p.slice(0,2)+"XXXXXX"+u.p.slice(-2);
+$("pl").textContent=Z.map(function(z){return z[0]}).join(", ");
+$("tabs").innerHTML=["Overview","Live sensors","Map & evacuation","7-day forecast"].map(function(t,k){return'<button id="tb'+k+'" onclick="tab('+k+')">'+t+'</button>'}).join("");
+setInterval(tick,2000);draw()}
+function tab(k){S.tab=k;draw()}
+function pick(lat,lon){var b=0,bd=1e9;Z.forEach(function(z,i){var d=i<11?hav(lat,lon,z[2],z[3]):1e9;if(d<bd){bd=d;b=i}});
+if(bd>25){mk("GPS",nearR(lat,lon));b=11}S.i=b;S.pos=[lat,lon];S.sens=null;S.fired={};rearm();$("log").innerHTML="";$("le2").textContent=b===11?"Estimated from the nearest region: "+Z[11][1]+" (regional terrain estimate)":"";draw()}
+function live(){var m=$("le2");m.textContent="Locating… (allow location permission if asked)";
+if(!navigator.geolocation){m.textContent="Location not available here. Enter a postal code.";return}
+try{navigator.geolocation.getCurrentPosition(function(p){pick(p.coords.latitude,p.coords.longitude)},function(er){m.textContent=er&&er.code===1?"Location permission denied or blocked. Enter a postal code.":"Could not get your location. Enter a postal code."},{enableHighAccuracy:false,timeout:10000,maximumAge:300000})}catch(e){m.textContent="Location not allowed on this page. Enter a postal code."}}
+function byPin(){var v=$("pin").value.trim();if(!/^[1-9]\d{5}$/.test(v)){$("le2").textContent="Enter a valid 6-digit Indian PIN code.";return}
+var i=Z.findIndex(function(z,k){return k<11&&z[0]===v});if(i>=0){pick(Z[i][2]+.004,Z[i][3]-.004);return}
+var e=region(v);if(!e){$("le2").textContent="PIN codes starting with 9 are Army/Field Post Offices and have no fixed location.";return}
+mk(v,e);S.i=11;S.pos=[e.lat+.004,e.lon-.004];S.sens=null;S.fired={};rearm();$("le2").textContent="PIN "+v+" located approximately in: "+e.n+" (regional terrain estimate).";draw()}
+function shl(i){var z=Z[i];return[{n:z[1]+" Govt. School Camp",lat:z[2]+.028+(i%3)*.006,lon:z[3]+.032-(i%2)*.012,c:Math.round(z[12]*z[9]*4)},{n:z[1]+" Community Hall (high ground)",lat:z[2]-.022,lon:z[3]+.04+(i%3)*.005,c:Math.round(z[12]*z[9]*3)}]}
+var RAW="248|Dehradun-Mussoorie hills|30.3|78.0|640|18|2|95|70;249|Garhwal hills (Tehri/Rishikesh)|30.5|78.5|1500|28|1|100|75;263|Nainital-Kumaon hills|29.4|79.5|1900|28|3|100|75;737|Sikkim|27.3|88.6|1500|30|2|150|85;734|Darjeeling hills|27.0|88.3|2000|30|2|150|85;685|Idukki hills|9.85|76.97|1100|28|3|140|88;793|Meghalaya hills|25.5|91.9|1500|25|2|250|88;795|Manipur|24.8|93.9|800|22|2|120|80;796|Mizoram|23.7|92.7|1000|30|3|130|82;797|Nagaland|25.7|94.1|1000|28|3|120|82;791|Arunachal Pradesh|28.0|94.6|1000|30|2|140|85;781|Guwahati|26.15|91.75|55|3|1|130|85;403|Goa|15.4|73.9|30|3|1|130|85;575|Mangaluru coast|12.9|74.85|20|3|.5|150|88;571|Kodagu (Coorg)|12.4|75.7|1000|25|2|160|88;"+
+"11|Delhi|28.61|77.21|216|2|1.5|35|50;12|Haryana|28.7|76.6|230|2|3|35|45;13|Haryana-Punjab|30.0|76.7|260|3|2|45|50;14|Punjab|31.3|75.6|230|1|2|40|55;15|Punjab|30.9|74.9|220|1|3|35|50;16|Chandigarh|30.73|76.78|320|4|1.5|50|55;17|Himachal Pradesh|31.6|77.2|1800|30|2|85|70;18|Jammu region|33.2|75.0|800|20|2|60|60;19|Kashmir valley|34.0|74.8|1600|22|1.5|55|60;20|West Uttar Pradesh|28.0|78.0|200|1|3|45|50;21|Uttar Pradesh|27.5|79.5|160|1|3|50|55;22|Lucknow region|26.85|80.95|120|1|1.5|55|60;23|East Uttar Pradesh|26.0|82.5|80|1|1|65|65;24|Rohilkhand|28.9|79.4|200|3|2|55|60;25|Awadh|27.0|81.0|100|1|2|60|62;26|Gorakhpur region|26.76|83.37|80|1|.8|75|70;30|Jaipur|26.9|75.8|430|3|3|25|40;31|Bikaner-Churu|28.0|73.3|230|1|5|15|30;32|Udaipur region|24.6|73.7|580|8|2|40|45;36|Rajkot-Saurashtra|22.3|70.8|130|2|2|45|50;38|Ahmedabad|23.0|72.6|50|1|1|50|55;39|Surat-South Gujarat|21.17|72.83|13|1|.7|75|65;40|Mumbai|19.07|72.88|10|2|.6|130|88;41|West Maharashtra (Kolhapur/Pune)|17.7|74.0|550|12|2|70|65;42|Nashik region|20.0|73.8|600|8|2|50|55;43|Aurangabad region|19.9|75.3|570|3|2|35|45;44|Nagpur region|21.15|79.09|310|2|2|60|60;45|Indore region|22.7|75.86|550|3|2|60|55;46|Bhopal region|23.26|77.41|520|3|2|60|55;47|Gwalior region|26.2|78.2|200|2|2|55|55;48|Jabalpur region|23.2|79.9|400|4|1.5|75|65;49|Chhattisgarh|21.25|81.63|300|2|1.5|80|65;50|Hyderabad|17.4|78.5|540|3|1.5|50|55;51|Vijayawada-Krishna basin|16.5|80.6|20|1|.5|80|70;52|Godavari delta|16.9|81.7|10|1|.7|85|72;53|Visakhapatnam|17.7|83.2|20|5|2|90|70;56|Bengaluru|12.97|77.59|920|3|3|60|55;57|Mysuru-Hassan|12.3|76.6|760|6|2|70|62;58|Hubballi-Dharwad|15.4|75.1|670|4|2|50|50;59|Belagavi|15.85|74.5|760|6|1.5|90|70;60|Chennai region|13.08|80.27|6|1|.8|90|80;61|Thanjavur-Cauvery delta|10.8|79.1|60|1|.8|50|65;62|Tiruchirappalli-Pudukkottai|10.4|78.5|100|3|2|35|50;63|Madurai-Tirunelveli|9.0|77.7|60|3|2|40|50;64|Coimbatore-Nilgiris|11.0|76.96|410|6|2|50|55;67|Kozhikode-Kannur|11.6|75.6|40|10|1.5|150|88;68|Kochi-Alappuzha|9.9|76.3|5|1|.5|140|90;69|Thiruvananthapuram|8.5|76.95|30|4|1.5|130|85;70|Kolkata|22.57|88.36|6|1|.8|90|82;71|Howrah-Hooghly|22.6|88.1|10|1|.8|90|80;72|Midnapore|22.4|87.3|40|1|2|85|72;73|North Bengal|26.5|88.5|100|3|1.5|150|82;74|Nadia-Murshidabad|23.9|88.2|20|1|1|95|78;75|Bhubaneswar-Odisha coast|20.3|85.8|45|2|1.5|100|75;76|Odisha interior|20.5|84.0|200|8|2|95|72;77|Koraput-Odisha hills|19.4|82.5|800|15|2|90|75;78|Assam|26.1|91.7|55|3|1|130|85;79|North-East hills|25.5|92.8|900|24|2|130|85;80|Patna|25.6|85.1|53|1|.8|95|75;81|Jharkhand|23.35|85.33|650|5|2|80|65;82|Dhanbad region|23.8|86.4|200|4|2|85|65;84|North Bihar|26.0|85.9|60|1|1|100|75;85|Seemanchal-Bihar|25.6|87.5|35|1|.8|110|78";
+var DF={1:[28.6,77.2],2:[26.8,80.9],3:[26.9,75.8],4:[19.9,75.3],5:[16.5,78.5],6:[10.5,77.5],7:[23.0,88.0],8:[25.6,85.1]};
+var R=RAW.split(";").map(function(s){var a=s.split("|");return{k:a[0],n:a[1],lat:+a[2],lon:+a[3],el:+a[4],sl:+a[5],rv:+a[6],rn:+a[7],so:+a[8]}});
+function region(v){var e=R.find(function(x){return x.k===v.slice(0,3)})||R.find(function(x){return x.k===v.slice(0,2)});if(e)return e;var d=DF[v[0]];return d?{n:"Region (PIN zone "+v[0]+")",lat:d[0],lon:d[1],el:200,sl:3,rv:2,rn:50,so:55}:null}
+function nearR(lat,lon){var b=R[0],bd=1e9;R.forEach(function(x){var d=hav(lat,lon,x.lat,x.lon);if(d<bd){bd=d;b=x}});return b}
+function mk(v,e){Z[11]=[v,e.n,e.lat,e.lon,e.el,e.sl,e.rv,e.rn,e.so,45,e.sl>=15?45:20,55,8]}
+function rng(s){return function(){s=(s*1664525+1013904223)%4294967296;return s/4294967296}}
+function fore(z){var r0=risk(z),h=0,i;for(i=0;i<z[0].length;i++)h=(h*31+z[0].charCodeAt(i))%100000;
+var g=rng(h+Math.floor(Date.now()/864e5)),g2=rng(h*7+Math.floor(Date.now()/864e5)),st=1+Math.floor(g()*5),so=r0.s,o=[];
+for(i=0;i<7;i++){var rain=i?Math.round(z[7]*S.sc*(.2+1.1*g())*(i===st?1.8:1)):r0.r;if(i)so=Math.min(100,so*.8+rain*.3+8);
+var f=rain/100*50+so/100*20+(z[4]<20?25:z[4]<100?12:0)+(z[6]<1?15:z[6]<2?8:0),l=rain/100*40+so*.25+(z[5]>=25?30:z[5]>=15?15:0);
+var dt=new Date(),hr=i?Math.floor(g2()*24):Math.min(23,dt.getHours()+1+Math.floor(g2()*5));dt.setDate(dt.getDate()+i);dt.setHours(hr,g2()<.5?0:30,0,0);
+o.push({d:dt,rain:rain,f:Math.min(100,Math.round(f)),l:Math.min(100,Math.round(l)),c:95-i*7})}
+var fm=function(x){var hh=Math.max(0,Math.round((x.d-Date.now())/36e5));return x.d.toLocaleDateString([],{weekday:"short",day:"numeric",month:"short",year:"numeric"})+" at ~"+x.d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" (in "+(hh<24?hh+" h":Math.floor(hh/24)+" d "+hh%24+" h")+")"},
+fd=o.find(function(x){return x.f>=70}),ld=o.find(function(x){return x.l>=70}),pk=o.reduce(function(a,b){return Math.max(b.f,b.l)>Math.max(a.f,a.l)?b:a});
+$("fs").innerHTML=(fd?'<div class="big" style="background:#d93b3b;margin-bottom:6px">🌊 Flood alarm level expected '+fm(fd)+' · confidence ~'+fd.c+'%</div>':'<div class="big" style="background:#2e9e5b;margin-bottom:6px">No flood alarm level expected in the next 7 days</div>')+(ld?'<div class="big" style="background:#d93b3b;margin-bottom:6px">⛰️ Landslide alarm level expected '+fm(ld)+' · confidence ~'+ld.c+'%</div>':'')+'<p class="sm">Peak risk: '+fm(pk)+' · rain '+pk.rain+' mm · flood '+pk.f+' · landslide '+pk.l+'. Confidence falls each day ahead. Forecast issued '+new Date().toLocaleString([],{dateStyle:"medium",timeStyle:"short"})+'.</p>';
+var s='<line x1="0" x2="560" y1="78" y2="78" stroke="#d93b3b" stroke-dasharray="4 3"/><line x1="0" x2="560" y1="118" y2="118" stroke="#e0a100" stroke-dasharray="4 3"/>';
+o.forEach(function(x,k){var x0=22+k*76;[[x.f,0],[x.l,30]].forEach(function(b){var hh=b[0]*1.6;s+='<rect x="'+(x0+b[1])+'" y="'+(190-hh)+'" width="26" height="'+hh+'" rx="3" fill="'+C[lv(b[0])]+'"/><text x="'+(x0+b[1]+13)+'" y="'+(186-hh)+'" font-size="10" text-anchor="middle" fill="currentColor">'+b[0]+'</text>'});
+s+='<text x="'+(x0+28)+'" y="208" font-size="11" text-anchor="middle" fill="currentColor">'+x.d.toLocaleDateString([],{weekday:"short",day:"numeric"})+'</text><text x="'+(x0+28)+'" y="224" font-size="11" text-anchor="middle" fill="#5aa2ff">'+x.rain+' mm</text>'});
+$("fc").innerHTML=s;$("ft").innerHTML="<tr><th>Date</th><th>Peak time</th><th>Rain</th><th>Flood</th><th>Landslide</th><th>Alert</th></tr>"+o.map(function(x){var m=Math.max(x.f,x.l),a=m>=70?"ALARM":m>=45?"Watch":"Safe";return"<tr><td>"+x.d.toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"})+"</td><td>"+x.d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+"</td><td>"+x.rain+" mm</td><td>"+x.f+"</td><td>"+x.l+"</td><td><span class='pill "+lv(m)+"'>"+a+"</span></td></tr>"}).join("")}
+function proj(a,o){var c=S.pos;return[(o-c[1]+2.4)/4.8*520,(c[0]+2.3-a)/4.6*500]}
+function bar(l,v,c){return'<div class="row" style="justify-content:space-between"><span>'+l+'</span><b>'+v+'</b></div><div class="bar"><i style="width:'+v+'%;background:'+C[c]+'"></i></div>'}
+function draw(){
+if(S.i<0)return;$("res").hidden=false;for(var k=0;k<4;k++){$("tb"+k).className=S.tab===k?"on":"g";$("p"+k).hidden=S.tab!==k}
+var z=Z[S.i],r=risk(z),p=pil(z),top=Math.max(r.f,r.l),tl=lv(top);
+if(tl==="high")alarm((r.f>=r.l?"Flood":"Landslide")+" risk is HIGH in "+z[1]);else if(S.alarm)rearm();
+$("zn").textContent=z[1]+" · "+z[0];$("ov").textContent=p.all+"/100";$("ovl").textContent=p.all>=70?"RESILIENT":p.all>=50?"MODERATE":"VULNERABLE";$("ovl").className="pill "+inv(p.all);
+$("pil").innerHTML=bar("Exposure safety (inverse of hazard)",p.ex,inv(p.ex))+bar("Early-warning coverage",p.wa,inv(p.wa))+bar("Response capacity (shelters)",p.re,inv(p.re))+bar("Infrastructure & green cover",p.inf,inv(p.inf));
+$("haz").innerHTML=bar("🌊 Flood risk",r.f,lv(r.f))+bar("⛰️ Landslide risk",r.l,lv(r.l));
+$("adv").style.background=C[tl];$("adv").textContent=tl==="high"?"⚠ HIGH RISK – move to the nearest relief camp now (see Map tab). Call 112.":tl==="medium"?"Be prepared – keep phone charged, avoid rivers and steep slopes.":"Currently safe – keep monitoring.";
+var ls=z[4]>1500&&z[5]>=20?"Steep hill terrain":z[5]>=15?"Hilly terrain":z[4]<10?"Low-lying coastal / delta":z[6]<1.5?"River floodplain":"Plains";
+$("facts").innerHTML="<b>"+ls+"</b><br>Elevation "+z[4]+" m · Slope "+z[5]+"° · River "+z[6]+" km<br>Rain forecast "+r.r+" mm · Soil saturation "+r.s+"%<br>Green cover "+z[10]+"% · Drainage index "+z[9]+"/100 · Early-warning coverage "+z[11]+"%";
+vul(z,r);map(z,top);sh(z);fore(z)}
+function vul(z,r){var fl=z[4]<10?40:z[4]<100?20:0,sl=z[5]>=25?35:z[5]>=15?20:0,rv=z[6]<1?25:z[6]<2?12:0,
+f={ex:Math.max(r.f,r.l),ph:Math.min(100,fl+sl+rv),dr:100-z[9],wa:100-z[11],sh:100-Math.min(100,z[12]*6),gr:100-Math.min(100,z[10]*2)},
+v=Math.round(f.ex*.3+f.ph*.2+f.dr*.15+f.wa*.15+f.sh*.15+f.gr*.05),
+L={ex:"Hazard exposure",ph:"Terrain sensitivity (low-lying / steep / near river)",dr:"Drainage weakness",wa:"Early-warning gap",sh:"Shelter capacity gap",gr:"Low green cover"};
+$("vi").textContent=v+"/100";$("vil").textContent=v>=70?"HIGH":v>=45?"MODERATE":"LOW";$("vil").className="pill "+lv(v);
+$("vb").innerHTML=Object.keys(L).map(function(k){return bar(L[k],f[k],lv(f[k]))}).join("");
+var top=Object.keys(L).sort(function(a,b){return f[b]-f[a]}).slice(0,2).map(function(k){return L[k]}),g=["Elderly people and people with disabilities","Children and pregnant women"];
+if(z[4]<100||z[6]<2)g.push("Families in low-lying houses and huts near rivers/canals");
+if(z[5]>=15)g.push("Hillside homes, estate workers and tourists/travellers");
+if(z[11]<60)g.push("People without phones or in poor network areas");
+$("vt").innerHTML="<b>Main reasons:</b> "+top.join(", ")+".<br><b>Prioritise during alerts:</b><ul style='margin:4px 0 0 18px;padding:0'>"+g.map(function(x){return"<li>"+x+"</li>"}).join("")+"</ul>"}
+function sh(z){var u=S.pos;$("shl").innerHTML="<tr><th>Camp</th><th>km</th><th>Capacity</th></tr>"+shl(S.i).map(function(s){return"<tr><td>"+s.n+"</td><td>"+hav(u[0],u[1],s.lat,s.lon).toFixed(1)+"</td><td>"+s.c+"</td></tr>"}).join("")}
+function map(z,top){var s="";for(var x=0;x<=520;x+=65)s+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="500" stroke="#8883"/>';for(var y=0;y<=500;y+=62)s+='<line x1="0" y1="'+y+'" x2="520" y2="'+y+'" stroke="#8883"/>';
+Z.forEach(function(q,i){var rr=risk(q),l=lv(Math.max(rr.f,rr.l)),p=proj(q[2],q[3]);s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===S.i?16:11)+'" fill="'+C[l]+'" fill-opacity=".35" stroke="'+C[l]+'" stroke-width="2"/><text x="'+(p[0]+14)+'" y="'+(p[1]+4)+'" font-size="11" fill="currentColor">'+q[1]+'</text>'});
+var u=proj(S.pos[0],S.pos[1]);shl(S.i).forEach(function(c,k){var h=proj(c.lat,c.lon);if(k===0&&top>=45)s+='<line x1="'+u[0]+'" y1="'+u[1]+'" x2="'+h[0]+'" y2="'+h[1]+'" stroke="#0b5cad" stroke-width="3" stroke-dasharray="6 4"/>';s+='<rect x="'+(h[0]-6)+'" y="'+(h[1]-6)+'" width="12" height="12" fill="#0b5cad"/>'});
+S.rep.forEach(function(q){var p=proj(q.lat,q.lon);s+='<path d="M'+p[0]+' '+(p[1]-9)+'l8 9-8 9-8-9z" fill="#d93b3b"/>'});
+s+='<circle cx="'+u[0]+'" cy="'+u[1]+'" r="7" fill="#fff" stroke="#13202d" stroke-width="3"/><circle cx="'+u[0]+'" cy="'+u[1]+'" r="14" fill="none" stroke="#13202d" stroke-width="1.5"/>';$("map").innerHTML=s}
+function report(){if(S.i<0)return;var j=function(){return(Math.random()-.5)*.05};
+S.rep.unshift({t:$("rt").value,n:$("rn").value.trim(),lat:S.pos[0]+j(),lon:S.pos[1]+j(),time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});$("rn").value="";
+$("rl").innerHTML="✔ Nearby subscribers alerted.<br>"+S.rep.map(function(q){return"◆ "+q.t+(q.n?" – "+q.n:"")+" ("+q.time+")"}).join("<br>");log("Community report: "+S.rep[0].t+" – nearby subscribers alerted");map(Z[S.i],0)}
+function log(t){var d=document.createElement("div");d.textContent=new Date().toLocaleTimeString()+"  "+t;$("log").prepend(d)}
+function tick(){if(S.i<0)return;var z=Z[S.i],r=risk(z);
+if(!S.sens)S.sens={rain:r.r/24*2.2,soil:r.s,riv:Math.min(100,r.f*.9)};
+var n=function(v,m){return Math.max(0,Math.min(m,v+(Math.random()-.4)*m*.04))};
+S.sens.rain=n(S.sens.rain,40);S.sens.soil=n(S.sens.soil,100);S.sens.riv=n(S.sens.riv,100);
+var d=[["🌧️ Rain gauge",S.sens.rain,40,"mm/h",15,"rain"],["🌱 Soil moisture",S.sens.soil,100,"%",75,"soil"],["🌊 River level",S.sens.riv,100,"% of danger mark",70,"riv"]];
+$("sens").innerHTML=d.map(function(x){var hi=x[1]>=x[4];if(hi&&!S.fired[x[5]]){S.fired[x[5]]=1;log("AUTO ALERT: "+x[0]+" crossed threshold – WhatsApp/SMS sent to subscribers in "+z[1])}
+return bar(x[0]+" ("+x[3]+")",Math.round(x[1]/x[2]*100),hi?"high":"low").replace("<b>","<b>"+(hi?"⚠ ":""))}).join("")}
+try{var u=JSON.parse(localStorage.getItem("rs_user")||"null");if(u&&u.n)start(u)}catch(e){}
+</script></body></html>
